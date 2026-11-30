@@ -1,25 +1,38 @@
-# PrivateConnect Web — public deployment starter
+# PrivateConnect
 
-## Run locally
-1. Install Node.js 18 or later.
-2. In this folder, run `npm install`.
-3. Run `npm start`.
-4. Open `http://localhost:3000`.
+Host-moderated ephemeral room chat with browser-side AES-GCM message encryption and Socket.IO relay.
 
-## Deploy publicly with Render
-1. Create a GitHub repository and upload the contents of this folder.
-2. Sign in at https://render.com and choose **New → Blueprint** (or create a Web Service).
-3. Connect the repository. Render can use `render.yaml`; the equivalent settings are:
-   - Build command: `npm install`
-   - Start command: `npm start`
-   - Health check path: `/health`
-4. Wait for deployment and use the HTTPS URL Render gives you. Anyone with that URL can access the site from any network, subject to the host's availability and service limits.
+## Overview
 
-The server uses `process.env.PORT` and binds to `0.0.0.0`, as required by common hosting platforms. HTTPS is provided by the hosting platform; do not share an HTTP URL for private use.
+- Rooms are created on demand with a short room code and optional host approval.
+- Message and image payloads are encrypted in the browser using the Web Crypto API (`AES-GCM`) before transmission; the server acts only as a relay.
+- Rooms live in server memory and are cleared on restart.
 
-## Encryption and important limitations
-- The browser encrypts message/photo payloads with AES-GCM before sending them to the server. The server's chat relay does not decrypt those payloads.
-- This is a prototype, NOT an audited secure messenger. Everyone in a room shares the same phrase; there is no forward secrecy, verified identity/key fingerprints, or safe key rotation. Anyone who learns the phrase may decrypt captured messages encrypted with it.
-- In a web app, the hosting server serves the JavaScript that performs encryption. A malicious or compromised deployment could serve modified JavaScript that steals the phrase or plaintext. HTTPS protects transport but does not by itself solve this trust problem.
-- Room names, membership, IP/connection metadata, and timing remain visible to the server. Rooms are held in memory and disappear when the server restarts. No database, durable history, rate limiting, or production hardening is included.
-- Do not use this prototype for highly sensitive conversations until the cryptographic design and deployment have been reviewed by a security professional.
+## Running Locally
+
+Requires Node.js 18 or later.
+
+```bash
+npm install
+npm start
+```
+
+Open `http://localhost:3000`.
+
+## Deployment
+
+Includes a `render.yaml` configuration for deploying as a Node.js web service:
+
+- Build command: `npm install`
+- Start command: `npm start`
+- Health check: `/health`
+
+The server reads `process.env.PORT` (default `3000`) and binds to `0.0.0.0`.
+
+## Security Notes
+
+This project is an experimental prototype, not an audited secure messenger:
+
+- All participants in a room share a common passphrase; there is no forward secrecy, key rotation, or identity verification.
+- Because the web server delivers the client JavaScript, HTTPS protects transport only and does not guard against a compromised host.
+- Room codes, membership events, and connection metadata remain visible to the server.
